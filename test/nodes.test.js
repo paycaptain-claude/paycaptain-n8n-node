@@ -18,6 +18,7 @@ const RESOURCE = {
 const run = (resource, ctx) => {
 	const params = ctx.params;
 	if (params.resource === undefined) params.resource = RESOURCE[resource];
+	if (params.companyCode === undefined) params.companyCode = 'ABC';
 	return new PayCaptain().execute.call(ctx);
 };
 
@@ -43,9 +44,9 @@ test('E: mapped employee is validated, normalised and posted with the credential
 	const [out] = await run('employee', ctx);
 	assert.equal(ctx.calls.length, 1);
 	const call = ctx.calls[0];
-	assert.equal(call.credentialName, 'payCaptainApi'); // I-01: X-API-Key added by the credential
+	assert.equal(call.headers['X-API-Key'], 'test-key'); // I-01: X-API-Key on every request
 	assert.equal(call.method, 'POST');
-	assert.equal(call.url, 'https://api.paycaptain.com/employee'); // trailing slash in base URL handled
+	assert.equal(call.url, 'https://api.paycaptain.com/employee');
 	assert.equal(call.body.company, 'ABC');
 	assert.equal(call.body.mailingCountry, 'United Kingdom');
 	assert.equal(call.body.dateOfBirth, '2000-01-01');
@@ -152,7 +153,8 @@ test('JSON mode strips unknown fields, coerces numbers and suggests misspellings
 			operation: 'upsert',
 			inputMode: 'json',
 			jsonBody: json,
-			options: { companyCode: 'XYZ' },
+			companyCode: 'XYZ',
+			options: {},
 		},
 		responses: [ok()],
 	});
@@ -448,9 +450,65 @@ test('I-09: payslips by pay period, one item per payslip or per line', async () 
 
 // ---------- Credential ----------
 
-test('Credential sends X-API-Key and tests against GET /employees', () => {
+const { credentialTest } = require('../dist/nodes/shared/credentialTest.js');
+const { injectDomainRestrictionFields } = require('n8n-workflow');
+
+test('Credential has only the API key, so n8n adds no domain list and no Custom API Call', () => {
 	const c = new PayCaptainApi();
-	assert.equal(c.authenticate.properties.headers['X-API-Key'], '={{$credentials.apiKey}}');
-	assert.equal(c.test.request.url, '/employees');
-	assert.ok(c.properties.find((p) => p.name === 'apiKey').typeOptions.password);
+	assert.deepEqual(
+		c.properties.map((p) => p.name),
+		['apiKey'],
+	);
+	assert.ok(c.properties[0].typeOptions.password);
+	// n8n injects both only when a credential has `authenticate` (or extends OAuth)
+	assert.equal(c.authenticate, undefined);
+	assert.equal(c.extends, undefined);
+	assert.deepEqual(
+		injectDomainRestrictionFields(c).map((p) => p.name),
+		['apiKey'],
+	);
+	const d = new PayCaptain().description;
+	assert.equal(d.credentials[0].testedBy, 'payCaptainApiTest');
+	for (const p of d.properties.filter((x) => x.name === 'resource' || x.name === 'operation')) {
+		assert.ok(!p.options.some((o) => /Custom API Call/.test(o.name)));
+	}
+});
+
+test('Company Code is a required field on every resource and operation', async () => {
+	const d = new PayCaptain().description;
+	const cc = d.properties.filter((p) => p.name === 'companyCode');
+	assert.equal(cc.length, 1);
+	assert.equal(cc[0].required, true);
+	assert.equal(cc[0].displayOptions, undefined, 'shown for every resource and operation');
+	const ctx = makeContext({
+		params: { ...mappedEmployeeParams(), resource: 'employee', companyCode: '  ' },
+	});
+	await assert.rejects(new PayCaptain().execute.call(ctx), /Company Code is required/);
+	assert.equal(ctx.calls.length, 0);
+});
+
+test('Credential test: 401/403 rejects the key, 400 (no company) accepts it', async () => {
+	const tester = (statusCode) => ({ helpers: { request: async (o) => ({ statusCode, sent: o }) } });
+	assert.equal(
+		(await credentialTest.call(tester(403), { data: { apiKey: 'bad' } })).status,
+		'Error',
+	);
+	assert.equal(
+		(await credentialTest.call(tester(401), { data: { apiKey: 'bad' } })).status,
+		'Error',
+	);
+	assert.equal((await credentialTest.call(tester(400), { data: { apiKey: 'good' } })).status, 'OK');
+	assert.equal((await credentialTest.call(tester(200), { data: { apiKey: 'good' } })).status, 'OK');
+	assert.equal(
+		(await credentialTest.call(tester(503), { data: { apiKey: 'good' } })).status,
+		'Error',
+	);
+	assert.equal((await credentialTest.call(tester(200), { data: { apiKey: '' } })).status, 'Error');
+	let sent;
+	await credentialTest.call(
+		{ helpers: { request: async (o) => ((sent = o), { statusCode: 400 }) } },
+		{ data: { apiKey: 'k' } },
+	);
+	assert.equal(sent.headers['X-API-Key'], 'k');
+	assert.equal(sent.uri, 'https://api.paycaptain.com/employees');
 });

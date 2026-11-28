@@ -19,13 +19,15 @@ The node can also be used as a tool by an n8n AI Agent.
 
 ## Credentials
 
-Create a **PayCaptain API** credential with:
+Create a **PayCaptain API** credential with your **API Key**. Request one at [developer.paycaptain.com/api-key](https://developer.paycaptain.com/api-key). The node sends it as the `X-API-Key` header and it never appears in node output.
 
-- **API Key**: request one at [developer.paycaptain.com/api-key](https://developer.paycaptain.com/api-key). It is sent as the `X-API-Key` header and never appears in node output.
-- **Company Code**: issued by the PayCaptain team. The node can override it under Options.
-- **Base URL**: leave as `https://api.paycaptain.com` unless PayCaptain gives you another environment.
+The credential test sends the key to PayCaptain. A wrong key is rejected; a working key passes.
 
-The credential test calls `GET /employees` for the company code.
+The credential deliberately has no HTTP Request node support, so n8n doesn't add _Allowed HTTP Request Domains_ to it or _Custom API Call_ to the node. The key can only be used by the PayCaptain node.
+
+## Company Code
+
+Every operation has a required **Company Code** field: the company code issued by the PayCaptain team. It can be an expression, so one workflow can send to several companies.
 
 ## What the nodes enforce
 
@@ -42,11 +44,10 @@ A record that fails any check is not sent. The node error lists every problem by
 ### Input modes
 
 - **Map Each Field**: required fields on the node, optional ones under _Additional Fields_. Dates can come from the date picker or an expression.
-- **Use JSON**: send an object with PayCaptain API field names. Defaults to the incoming item (`{{ $json }}`). Numeric strings are converted to numbers and `"true"`/`"false"` to booleans; numbers are written as strings where the API expects strings.
+- **Use JSON**: send an object with PayCaptain API field names. Defaults to the incoming item (`{{ $json }}`). Any `company` in the JSON is replaced by the Company Code field. Numeric strings are converted to numbers and `"true"`/`"false"` to booleans; numbers are written as strings where the API expects strings.
 
 ### Options
 
-- **Company Code**: override the credential's company code.
 - **Skip Unchanged Records**: on by default.
 - **Validate Only**: check records without sending them. Useful for a dry run against a whole HR export.
 - **Weekly Hours in Hundredths** (Employee): divide Normal Weekly Hours by 100 when your source system stores `4000` for 40 hours.

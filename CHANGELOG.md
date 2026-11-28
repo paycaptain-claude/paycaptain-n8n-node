@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0
+
+- Credential holds the API key only. Base URL is fixed to https://api.paycaptain.com.
+- Company Code is a required field on every operation (removed from the credential and node options).
+- The node sends the X-API-Key header itself. n8n no longer adds "Allowed HTTP Request Domains" to the credential or "Custom API Call" to the node.
+- The credential test checks the key against PayCaptain (401/403 = rejected).
+- Icon has a white background.
+
 ## 0.2.0
 
 - One PayCaptain node with Employee, Shift, Pay Element and Payslip resources, replacing the separate nodes.

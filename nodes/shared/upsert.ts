@@ -15,7 +15,7 @@ import {
 } from './fieldProperties';
 import type { Entity } from './spec';
 import { SPEC } from './spec';
-import { apiError, getCredentials, payCaptainRequest } from './transport';
+import { apiError, getCompanyCode, payCaptainRequest } from './transport';
 import type { Issue, PayCaptainRecord } from './validate';
 import { formatIssues, normalise, validate } from './validate';
 
@@ -58,14 +58,6 @@ export function upsertProperties(
 	const noun = NOUN[entity];
 	const show: Show = { resource: [resource], operation: operations };
 	const options: INodeProperties[] = [
-		{
-			displayName: 'Company Code',
-			name: 'companyCode',
-			type: 'string',
-			default: '',
-			placeholder: 'e.g. ABC',
-			description: 'Send to this company code instead of the one in the credential',
-		},
 		{
 			displayName: 'Skip Unchanged Records',
 			name: 'skipUnchanged',
@@ -131,7 +123,7 @@ export function upsertProperties(
 			type: 'json',
 			default: '={{ $json }}',
 			required: true,
-			description: `The ${noun} as one object using PayCaptain API field names. Fields PayCaptain does not recognise are removed before sending. Company comes from the credential.`,
+			description: `The ${noun} as one object using PayCaptain API field names. Fields PayCaptain does not recognise are removed before sending. The company comes from the Company Code field.`,
 			displayOptions: { show: { ...show, inputMode: ['json'] } },
 		},
 		...FIELD_PROPERTIES[entity]({ ...show, inputMode: ['fields'] }),
@@ -251,7 +243,6 @@ export async function executeUpsert(
 ): Promise<INodeExecutionData[][]> {
 	const items = this.getInputData();
 	const returnData: INodeExecutionData[] = [];
-	const credentials = await getCredentials(this);
 	const staticData = this.getWorkflowStaticData('node');
 	const lastSent = ((staticData.lastSent as IDataObject | undefined) ?? {}) as Record<
 		string,
@@ -268,12 +259,11 @@ export async function executeUpsert(
 		let record: PayCaptainRecord = {};
 		try {
 			const options = this.getNodeParameter('options', i, {}) as {
-				companyCode?: string;
 				skipUnchanged?: boolean;
 				validateOnly?: boolean;
 				weeklyHoursInHundredths?: boolean;
 			};
-			const company = (options.companyCode || credentials.companyCode).trim();
+			const company = getCompanyCode(this, i);
 			const mode = this.getNodeParameter('inputMode', i) as 'fields' | 'json';
 			const input =
 				mode === 'json' ? parseJsonInput(this, i) : collectMappedFields(this, entity, i);
@@ -294,12 +284,6 @@ export async function executeUpsert(
 			if (entity === 'employee') {
 				result.errors.push(...employmentChecks(employments, company, record));
 			}
-			if (!company)
-				result.errors.unshift({
-					field: 'company',
-					message: 'Set a Company Code in the credential or the node options.',
-				});
-
 			if (result.errors.length) {
 				const error = new NodeOperationError(
 					this.getNode(),

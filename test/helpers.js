@@ -11,7 +11,7 @@ function makeContext({
 	continueOnFail = false,
 	staticData = {},
 	mode = 'trigger',
-	credentials = { apiKey: 'test-key', companyCode: 'ABC', baseUrl: 'https://api.paycaptain.com/' },
+	credentials = { apiKey: 'test-key' },
 	poll = false,
 } = {}) {
 	const calls = [];
@@ -54,8 +54,8 @@ function makeContext({
 		getMode: () => mode,
 		helpers: {
 			returnJsonArray: (arr) => arr.map((json) => ({ json })),
-			async httpRequestWithAuthentication(credentialName, options) {
-				calls.push({ credentialName, ...options });
+			async httpRequest(options) {
+				calls.push({ ...options });
 				const next = responses.shift();
 				if (!next) throw new Error(`No mock response for ${options.method} ${options.url}`);
 				if (next instanceof Error) throw next;

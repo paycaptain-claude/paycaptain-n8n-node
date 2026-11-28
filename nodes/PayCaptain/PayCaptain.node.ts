@@ -8,7 +8,8 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { getAllPages, getCredentials } from '../shared/transport';
+import { credentialTest } from '../shared/credentialTest';
+import { getAllPages, getCompanyCode } from '../shared/transport';
 import { executeUpsert, upsertProperties } from '../shared/upsert';
 
 const UPSERT_DESCRIPTION =
@@ -31,7 +32,7 @@ export class PayCaptain implements INodeType {
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'payCaptainApi', required: true }],
+		credentials: [{ name: 'payCaptainApi', required: true, testedBy: 'payCaptainApiTest' }],
 		properties: [
 			{
 				displayName: 'Resource',
@@ -132,6 +133,17 @@ export class PayCaptain implements INodeType {
 				default: 'getAll',
 			},
 
+			// ---------- Every operation ----------
+			{
+				displayName: 'Company Code',
+				name: 'companyCode',
+				type: 'string',
+				required: true,
+				default: '',
+				placeholder: 'e.g. ABC',
+				description: 'Company code issued by the PayCaptain team',
+			},
+
 			// ---------- Employee: Create or Update ----------
 			{
 				displayName:
@@ -208,14 +220,6 @@ export class PayCaptain implements INodeType {
 				displayOptions: { show: { resource: ['employee'], operation: ['getAll'] } },
 				options: [
 					{
-						displayName: 'Company Code',
-						name: 'companyCode',
-						type: 'string',
-						default: '',
-						placeholder: 'e.g. ABC',
-						description: 'Read this company code instead of the one in the credential',
-					},
-					{
 						displayName: 'Include Former Employees',
 						name: 'includeFormer',
 						type: 'boolean',
@@ -231,25 +235,11 @@ export class PayCaptain implements INodeType {
 					},
 				],
 			},
-			{
-				displayName: 'Options',
-				name: 'options',
-				type: 'collection',
-				placeholder: 'Add Option',
-				default: {},
-				displayOptions: { show: { resource: ['payslip'], operation: ['getAll'] } },
-				options: [
-					{
-						displayName: 'Company Code',
-						name: 'companyCode',
-						type: 'string',
-						default: '',
-						placeholder: 'e.g. ABC',
-						description: 'Read this company code instead of the one in the credential',
-					},
-				],
-			},
 		],
+	};
+
+	methods = {
+		credentialTest: { payCaptainApiTest: credentialTest },
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {
@@ -264,7 +254,6 @@ export class PayCaptain implements INodeType {
 
 		const items = this.getInputData();
 		const returnData: INodeExecutionData[] = [];
-		const credentials = await getCredentials(this);
 
 		for (let i = 0; i < items.length; i++) {
 			try {
@@ -273,13 +262,10 @@ export class PayCaptain implements INodeType {
 
 				if (resource === 'employee') {
 					const filters = this.getNodeParameter('filters', i, {}) as {
-						companyCode?: string;
 						includeFormer?: boolean;
 						lastModifiedDate?: string;
 					};
-					const qs: IDataObject = {
-						company: (filters.companyCode || credentials.companyCode).trim(),
-					};
+					const qs: IDataObject = { company: getCompanyCode(this, i) };
 					if (filters.includeFormer) qs.includeFormer = true;
 					if (filters.lastModifiedDate)
 						qs.lastModifiedDate = String(filters.lastModifiedDate).slice(0, 10);
@@ -295,8 +281,7 @@ export class PayCaptain implements INodeType {
 					throw new NodeOperationError(this.getNode(), 'Pay Period is required', { itemIndex: i });
 				}
 				const output = this.getNodeParameter('output', i) as 'payslips' | 'lines';
-				const options = this.getNodeParameter('options', i, {}) as { companyCode?: string };
-				const company = (options.companyCode || credentials.companyCode).trim();
+				const company = getCompanyCode(this, i);
 				const payslips = await getAllPages(this, '/payslips', { company, payPeriod }, limit, i);
 
 				for (const payslip of payslips) {

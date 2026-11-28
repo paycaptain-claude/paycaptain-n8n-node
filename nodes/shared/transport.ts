@@ -3,13 +3,11 @@ import type {
 	IExecuteFunctions,
 	IHttpRequestMethods,
 	IHttpRequestOptions,
-	ILoadOptionsFunctions,
-	IPollFunctions,
 	JsonObject,
 } from 'n8n-workflow';
 import { NodeApiError, NodeOperationError, sleep } from 'n8n-workflow';
 
-export type PayCaptainContext = IExecuteFunctions | IPollFunctions | ILoadOptionsFunctions;
+export type PayCaptainContext = IExecuteFunctions;
 
 export const CREDENTIAL = 'payCaptainApi';
 export const PAGE_SIZE = 50;
@@ -54,19 +52,23 @@ async function takeSlot(ctx: PayCaptainContext, itemIndex?: number): Promise<voi
 	sentAt.push(Date.now());
 }
 
-export interface PayCaptainCredentials {
-	apiKey: string;
-	companyCode: string;
-	baseUrl: string;
+export const BASE_URL = 'https://api.paycaptain.com';
+
+export async function getApiKey(ctx: PayCaptainContext): Promise<string> {
+	const c = await ctx.getCredentials(CREDENTIAL);
+	return String(c.apiKey ?? '');
 }
 
-export async function getCredentials(ctx: PayCaptainContext): Promise<PayCaptainCredentials> {
-	const c = await ctx.getCredentials(CREDENTIAL);
-	return {
-		apiKey: c.apiKey as string,
-		companyCode: String(c.companyCode ?? '').trim(),
-		baseUrl: String(c.baseUrl || 'https://api.paycaptain.com').replace(/\/+$/, ''),
-	};
+/** The company code for item i: a required parameter on every operation. */
+export function getCompanyCode(ctx: IExecuteFunctions, i: number): string {
+	const company = String(ctx.getNodeParameter('companyCode', i, '') ?? '').trim();
+	if (!company) {
+		throw new NodeOperationError(ctx.getNode(), 'Company Code is required', {
+			description: 'Enter the company code issued by the PayCaptain team.',
+			itemIndex: i,
+		});
+	}
+	return company;
 }
 
 export interface PayCaptainResponse {
@@ -85,16 +87,16 @@ export async function payCaptainRequest(
 	path: string,
 	options: { qs?: IDataObject; body?: IDataObject; itemIndex?: number } = {},
 ): Promise<PayCaptainResponse> {
-	const { baseUrl } = await getCredentials(ctx);
+	const apiKey = await getApiKey(ctx);
 	const request: IHttpRequestOptions = {
 		method,
-		url: `${baseUrl}${path}`,
+		url: `${BASE_URL}${path}`,
 		qs: options.qs,
 		body: options.body,
 		json: true,
 		returnFullResponse: true,
 		ignoreHttpStatusErrors: true,
-		headers: { Accept: 'application/json' },
+		headers: { Accept: 'application/json', 'X-API-Key': apiKey },
 	};
 
 	let delay = 1000;
@@ -105,11 +107,7 @@ export async function payCaptainRequest(
 		let statusCode = 0;
 		let body: unknown;
 		try {
-			const response = (await ctx.helpers.httpRequestWithAuthentication.call(
-				ctx,
-				CREDENTIAL,
-				request,
-			)) as {
+			const response = (await ctx.helpers.httpRequest(request)) as {
 				statusCode: number;
 				body: unknown;
 			};
