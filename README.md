@@ -4,6 +4,18 @@ n8n community nodes for [PayCaptain](https://paycaptain.com), HMRC-recognised UK
 
 Every record is checked against the published PayCaptain field and business rules **before** it is sent, so a workflow never pushes a record PayCaptain would reject. The rules are generated from the same source as [developer.paycaptain.com](https://developer.paycaptain.com), so the nodes and the docs cannot drift apart.
 
+## Installing
+
+**From n8n:** Settings → Community Nodes → Install, and enter `n8n-nodes-paycaptain` (once it is published to npm).
+
+**Manually from a `.tgz` file** (self-hosted n8n), in n8n's `nodes` folder (`~/.n8n/nodes`, or `%USERPROFILE%\.n8n\nodes` on Windows):
+
+```bash
+npm install --legacy-peer-deps /path/to/n8n-nodes-paycaptain-x.y.z.tgz
+```
+
+Then restart n8n. Always use `--legacy-peer-deps`. Without it, npm installs an extra copy of `n8n-workflow` beside the node, which `npm audit` flags. n8n already provides `n8n-workflow`, and n8n's own installer skips that copy in the same way.
+
 ## The PayCaptain node
 
 One node. Pick a **Resource**, then an **Operation**:
