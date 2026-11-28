@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- Payslip Get Many: Money Values setting. Totals and line totals rounded to 2 decimal places by default, or returned as text with exactly 2 decimal places ("1000.50").
+
 ## 0.3.3
 
 - Icon file renamed so browsers fetch the new icon instead of a cached copy of the old one.

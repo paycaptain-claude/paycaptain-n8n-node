@@ -9,6 +9,8 @@ import type {
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
 import { credentialTest } from '../shared/credentialTest';
+import type { MoneyFormat } from '../shared/money';
+import { formatLine, formatPayslip } from '../shared/money';
 import { getAllPages, getCompanyCode } from '../shared/transport';
 import { executeUpsert, upsertProperties } from '../shared/upsert';
 
@@ -212,6 +214,32 @@ export class PayCaptain implements INodeType {
 				displayOptions: { show: { resource: ['payslip'], operation: ['getAll'] } },
 			},
 			{
+				displayName: 'Money Values',
+				name: 'moneyFormat',
+				type: 'options',
+				default: 'rounded',
+				options: [
+					{
+						name: 'Number, Rounded to 2 Decimal Places',
+						value: 'rounded',
+						description: 'For example 1000.5. Use when later nodes do maths with the values.',
+					},
+					{
+						name: 'Text With 2 Decimal Places',
+						value: 'text',
+						description: 'For example "1000.50". Use for spreadsheets, CSV files and journals.',
+					},
+					{
+						name: 'As Returned by PayCaptain',
+						value: 'raw',
+						description: 'No rounding or formatting',
+					},
+				],
+				description:
+					'How to return payslip totals and line totals. Per-unit amounts on lines are not changed.',
+				displayOptions: { show: { resource: ['payslip'], operation: ['getAll'] } },
+			},
+			{
 				displayName: 'Filters',
 				name: 'filters',
 				type: 'collection',
@@ -281,12 +309,13 @@ export class PayCaptain implements INodeType {
 					throw new NodeOperationError(this.getNode(), 'Pay Period is required', { itemIndex: i });
 				}
 				const output = this.getNodeParameter('output', i) as 'payslips' | 'lines';
+				const moneyFormat = this.getNodeParameter('moneyFormat', i, 'rounded') as MoneyFormat;
 				const company = getCompanyCode(this, i);
 				const payslips = await getAllPages(this, '/payslips', { company, payPeriod }, limit, i);
 
 				for (const payslip of payslips) {
 					if (output === 'payslips') {
-						returnData.push({ json: payslip, pairedItem: { item: i } });
+						returnData.push({ json: formatPayslip(payslip, moneyFormat), pairedItem: { item: i } });
 						continue;
 					}
 					const header = (payslip.payslip ?? {}) as IDataObject;
@@ -303,7 +332,7 @@ export class PayCaptain implements INodeType {
 								payrollCode: employee.payrollCode,
 								firstName: employee.firstName,
 								lastName: employee.lastName,
-								...line,
+								...formatLine(line, moneyFormat),
 							},
 							pairedItem: { item: i },
 						});

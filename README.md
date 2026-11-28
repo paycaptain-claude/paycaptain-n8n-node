@@ -58,6 +58,16 @@ A record that fails any check is not sent. The node error lists every problem by
 - **Map Each Field**: required fields on the node, optional ones under _Additional Fields_. Dates can come from the date picker or an expression.
 - **Use JSON**: send an object with PayCaptain API field names. Defaults to the incoming item (`{{ $json }}`). Any `company` in the JSON is replaced by the Company Code field. Numeric strings are converted to numbers and `"true"`/`"false"` to booleans; numbers are written as strings where the API expects strings.
 
+### Payslip money values
+
+**Payslip → Get Many** has a **Money Values** setting for payslip totals (totals, year to date, previous and this employment) and each line's `total`:
+
+- **Number, Rounded to 2 Decimal Places** (default): `1000.5`, for nodes that do maths with the values. A JSON number cannot keep a trailing zero.
+- **Text With 2 Decimal Places**: `"1000.50"`, for spreadsheets, CSV files and journals.
+- **As Returned by PayCaptain**: unchanged.
+
+A line's per-unit `amount` is never changed, because rates can need more than 2 decimal places.
+
 ### Options
 
 - **Skip Unchanged Records**: on by default.

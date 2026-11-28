@@ -512,3 +512,72 @@ test('Credential test: 401/403 rejects the key, 400 (no company) accepts it', as
 	assert.equal(sent.headers['X-API-Key'], 'k');
 	assert.equal(sent.uri, 'https://api.paycaptain.com/employees');
 });
+
+// ---------- Payslip money formatting ----------
+
+const { roundMoney, formatMoney } = require('../dist/nodes/shared/money.js');
+
+const messyPayslip = () => ({
+	payslip: { id: 'ps1', payPeriod: '2026-11', date: '2026-11-28' },
+	employee: { hrEmployee_Id: '9876543210', payrollCode: '123' },
+	totals: { gross: 1000.5, net: 812.3449999, tax: 100, employeePensoin: 25.005 },
+	ytd: { gross: 8004 },
+	payslipLines: [
+		{ payslipLineId: 'l1', code: 'Hourly', units: 7, amount: 15.2534, total: 106.7738 },
+		{ payslipLineId: 'l2', code: 'Tax', total: -100 },
+	],
+});
+
+const payslipRun = (moneyFormat, output = 'payslips') =>
+	run(
+		'payslip',
+		makeContext({
+			params: { operation: 'getAll', payPeriod: '2026-11', returnAll: true, output, moneyFormat },
+			responses: [{ statusCode: 200, body: [messyPayslip()] }],
+		}),
+	);
+
+test('Money: rounds half away from zero without float drift', () => {
+	assert.equal(roundMoney(1.005), 1.01);
+	assert.equal(roundMoney(-1.005), -1.01);
+	assert.equal(roundMoney(812.3449999), 812.34);
+	assert.equal(roundMoney(106.7738), 106.77);
+	assert.equal(formatMoney(1000.5, 'text'), '1000.50');
+	assert.equal(formatMoney(-100, 'text'), '-100.00');
+	assert.equal(formatMoney('12.3', 'rounded'), 12.3);
+	assert.equal(formatMoney(null, 'text'), null);
+	assert.equal(formatMoney('n/a', 'text'), 'n/a');
+});
+
+test('Money: default rounds totals and line totals, leaves per-unit amount', async () => {
+	const [[item]] = await payslipRun('rounded');
+	assert.deepEqual(item.json.totals, {
+		gross: 1000.5,
+		net: 812.34,
+		tax: 100,
+		employeePensoin: 25.01,
+	});
+	assert.equal(item.json.payslipLines[0].total, 106.77);
+	assert.equal(item.json.payslipLines[0].amount, 15.2534);
+	assert.equal(item.json.payslip.id, 'ps1');
+});
+
+test('Money: text gives exactly 2 decimal places, per payslip and per line', async () => {
+	const [[item]] = await payslipRun('text');
+	assert.equal(item.json.totals.gross, '1000.50');
+	assert.equal(item.json.totals.tax, '100.00');
+	assert.equal(item.json.ytd.gross, '8004.00');
+	assert.equal(item.json.payslipLines[1].total, '-100.00');
+	const [lines] = await payslipRun('text', 'lines');
+	assert.deepEqual(
+		lines.map((l) => l.json.total),
+		['106.77', '-100.00'],
+	);
+	assert.equal(lines[0].json.amount, 15.2534);
+});
+
+test('Money: As Returned leaves values untouched', async () => {
+	const [[item]] = await payslipRun('raw');
+	assert.equal(item.json.totals.net, 812.3449999);
+	assert.equal(item.json.payslipLines[0].total, 106.7738);
+});
