@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Icon file renamed so browsers fetch the new icon instead of a cached copy of the old one.
+
 ## 0.3.2
 
 - Icon is the PayCaptain mark on a white square, matching PayCaptain_1738.jpg.

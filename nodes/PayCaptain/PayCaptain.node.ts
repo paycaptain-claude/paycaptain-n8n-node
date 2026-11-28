@@ -20,8 +20,8 @@ export class PayCaptain implements INodeType {
 		displayName: 'PayCaptain',
 		name: 'payCaptain',
 		icon: {
-			light: 'file:../../icons/paycaptain.svg',
-			dark: 'file:../../icons/paycaptain.dark.svg',
+			light: 'file:../../icons/paycaptain-logo.svg',
+			dark: 'file:../../icons/paycaptain-logo.dark.svg',
 		},
 		group: ['transform'],
 		version: 1,

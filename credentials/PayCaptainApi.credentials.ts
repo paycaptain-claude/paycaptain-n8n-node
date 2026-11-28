@@ -9,7 +9,10 @@ export class PayCaptainApi implements ICredentialType {
 
 	displayName = 'PayCaptain API';
 
-	icon: Icon = { light: 'file:../icons/paycaptain.svg', dark: 'file:../icons/paycaptain.dark.svg' };
+	icon: Icon = {
+		light: 'file:../icons/paycaptain-logo.svg',
+		dark: 'file:../icons/paycaptain-logo.dark.svg',
+	};
 
 	documentationUrl = 'https://developer.paycaptain.com/api-key';
 
