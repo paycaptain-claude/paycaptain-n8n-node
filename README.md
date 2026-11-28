@@ -83,6 +83,13 @@ The node cannot see everything, so these stay with your workflow:
 - A **new** employee's Pay Effective Date must equal their Start Date. Whenever salary, rate of pay or pay basis changes, move Pay Effective Date to the date of the change.
 - Payroll codes are never changed once assigned; a returning employee gets a new one.
 
+## Example workflows
+
+Import these from the [`examples`](examples) folder (**Workflows → Import from File**), then select your PayCaptain API credential and set your Company Code.
+
+- **[Payslip lines for a pay period](examples/payslip-lines-for-a-pay-period.json)**: one item per payslip line, with totals as text to 2 decimal places, ready for a spreadsheet or journal.
+- **[Check employees without sending](examples/validate-employees-dry-run.json)**: runs employee records from your HR system through every PayCaptain rule with **Validate Only** on. Records that fail come out with a `validationErrors` list, and nothing is sent.
+
 ## Notes
 
 - Change detection and the history rules use the workflow's static data, which n8n saves only for **active** (production) executions. Manual test runs always send.
@@ -100,6 +107,10 @@ npm run dev        # runs n8n locally with these nodes
 ```
 
 `nodes/shared/spec.ts` and `nodes/shared/fieldProperties.ts` are generated. To change a field, change `data/fields.json` in the developer docs repo and run `npm run generate`.
+
+## Licence
+
+MIT. See [LICENSE](LICENSE).
 
 ## Compatibility
 

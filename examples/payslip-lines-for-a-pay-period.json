@@ -1,0 +1,49 @@
+{
+	"name": "PayCaptain: payslip lines for a pay period",
+	"nodes": [
+		{
+			"parameters": {},
+			"name": "When clicking 'Execute workflow'",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"id": "a1"
+		},
+		{
+			"parameters": {
+				"resource": "payslip",
+				"operation": "getAll",
+				"companyCode": "ABC",
+				"payPeriod": "2026-11",
+				"returnAll": true,
+				"output": "lines",
+				"moneyFormat": "text"
+			},
+			"name": "Get payslip lines",
+			"type": "n8n-nodes-paycaptain.payCaptain",
+			"typeVersion": 1,
+			"position": [220, 0],
+			"id": "a2",
+			"credentials": {
+				"payCaptainApi": {
+					"id": "",
+					"name": "PayCaptain API"
+				}
+			}
+		}
+	],
+	"connections": {
+		"When clicking 'Execute workflow'": {
+			"main": [
+				[
+					{
+						"node": "Get payslip lines",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {}
+}

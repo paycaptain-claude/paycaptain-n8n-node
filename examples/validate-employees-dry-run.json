@@ -1,0 +1,72 @@
+{
+	"name": "PayCaptain: check employees without sending (dry run)",
+	"nodes": [
+		{
+			"parameters": {},
+			"name": "When clicking 'Execute workflow'",
+			"type": "n8n-nodes-base.manualTrigger",
+			"typeVersion": 1,
+			"position": [0, 0],
+			"id": "a1"
+		},
+		{
+			"parameters": {
+				"jsCode": "return [{ json: { hrEmployeeId: '9876543210', payrollCode: '123', firstName: 'Jason', lastName: 'Smith', dateOfBirth: '2000-01-01', gender: 'Male', email: 'jason@example.com', mailingStreet: '1 Main Street', mailingCity: 'Green City', mailingStateProvince: 'Happy County', mailingPostalCode: 'SW1A 1AA', startDate: '2023-12-01', payBasis: 'Salaried', salary: 12000, payEffectiveDate: '2023-12-01', payGroup: 'Monthly' } }];"
+			},
+			"name": "Employees from your HR system",
+			"type": "n8n-nodes-base.code",
+			"typeVersion": 2,
+			"position": [220, 0],
+			"id": "b2"
+		},
+		{
+			"parameters": {
+				"resource": "employee",
+				"operation": "upsert",
+				"companyCode": "ABC",
+				"inputMode": "json",
+				"jsonBody": "={{ $json }}",
+				"options": {
+					"validateOnly": true
+				}
+			},
+			"name": "Validate employees",
+			"type": "n8n-nodes-paycaptain.payCaptain",
+			"typeVersion": 1,
+			"position": [440, 0],
+			"id": "b3",
+			"credentials": {
+				"payCaptainApi": {
+					"id": "",
+					"name": "PayCaptain API"
+				}
+			},
+			"onError": "continueRegularOutput"
+		}
+	],
+	"connections": {
+		"When clicking 'Execute workflow'": {
+			"main": [
+				[
+					{
+						"node": "Employees from your HR system",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		},
+		"Employees from your HR system": {
+			"main": [
+				[
+					{
+						"node": "Validate employees",
+						"type": "main",
+						"index": 0
+					}
+				]
+			]
+		}
+	},
+	"settings": {}
+}
