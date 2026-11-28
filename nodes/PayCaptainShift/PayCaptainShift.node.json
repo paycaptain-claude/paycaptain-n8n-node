@@ -1,0 +1,18 @@
+{
+	"node": "n8n-nodes-paycaptain.payCaptainShift",
+	"nodeVersion": "1.0",
+	"codexVersion": "1.0",
+	"categories": ["Finance & Accounting"],
+	"resources": {
+		"credentialDocumentation": [
+			{
+				"url": "https://developer.paycaptain.com/api-key"
+			}
+		],
+		"primaryDocumentation": [
+			{
+				"url": "https://developer.paycaptain.com"
+			}
+		]
+	}
+}
