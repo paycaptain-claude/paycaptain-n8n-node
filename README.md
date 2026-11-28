@@ -53,10 +53,10 @@ A record that fails any check is not sent. The node error lists every problem by
 
 ## Your responsibilities
 
-The nodes cannot see everything, so these stay with your workflow:
+The node cannot see everything, so these stay with your workflow:
 
 - Send **PAYE employees only**: not contractors, freelancers, the self-employed or agency workers paid by an agency.
-- Send **approved shifts only**: put an approval step before the Shift node.
+- Send **approved shifts only**: put an approval step before the PayCaptain node (Shift resource).
 - A **new** employee's Pay Effective Date must equal their Start Date. Whenever salary, rate of pay or pay basis changes, move Pay Effective Date to the date of the change.
 - Payroll codes are never changed once assigned; a returning employee gets a new one.
 
