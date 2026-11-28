@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.3.1
+## 0.3.2
 
-- Icon is the PayCaptain mark on a transparent background, matching PayCaptain_125x125.png.
+- Icon is the PayCaptain mark on a white square, matching PayCaptain_1738.jpg.
 
 ## 0.3.0
 
