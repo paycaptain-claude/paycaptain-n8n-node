@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.0
+
+- One PayCaptain node with Employee, Shift, Pay Element and Payslip resources, replacing the separate nodes.
+- Removed the PayCaptain Trigger.
+
 ## 0.1.0
 
 - PayCaptain API credential (API key, company code, base URL).

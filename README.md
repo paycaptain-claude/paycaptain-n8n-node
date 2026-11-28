@@ -4,24 +4,25 @@ n8n community nodes for [PayCaptain](https://paycaptain.com), HMRC-recognised UK
 
 Every record is checked against the published PayCaptain field and business rules **before** it is sent, so a workflow never pushes a record PayCaptain would reject. The rules are generated from the same source as [developer.paycaptain.com](https://developer.paycaptain.com), so the nodes and the docs cannot drift apart.
 
-## Nodes
+## The PayCaptain node
 
-| Node                       | API                                | Operations                                                                      |
-| -------------------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
-| **PayCaptain Employee**    | `POST /employee`, `GET /employees` | Create or Update (upsert on HR Employee ID + Payroll Code), Get Many            |
-| **PayCaptain Shift**       | `POST /shift`                      | Create or Update, Archive                                                       |
-| **PayCaptain Pay Element** | `POST /payment`                    | Create or Update, Archive                                                       |
-| **PayCaptain Payslip**     | `GET /payslips`                    | Get Many for a pay period, as one item per payslip or one item per payslip line |
-| **PayCaptain Trigger**     | `GET /employees` (polling)         | Employee Created or Updated                                                     |
+One node. Pick a **Resource**, then an **Operation**:
 
-The Employee, Shift, Pay Element and Payslip nodes can also be used as tools by an n8n AI Agent.
+| Resource        | API                                | Operations                                                                      |
+| --------------- | ---------------------------------- | ------------------------------------------------------------------------------- |
+| **Employee**    | `POST /employee`, `GET /employees` | Create or Update (upsert on HR Employee ID + Payroll Code), Get Many            |
+| **Shift**       | `POST /shift`                      | Create or Update, Archive                                                       |
+| **Pay Element** | `POST /payment`                    | Create or Update, Archive                                                       |
+| **Payslip**     | `GET /payslips`                    | Get Many for a pay period, as one item per payslip or one item per payslip line |
+
+The node can also be used as a tool by an n8n AI Agent.
 
 ## Credentials
 
 Create a **PayCaptain API** credential with:
 
 - **API Key**: request one at [developer.paycaptain.com/api-key](https://developer.paycaptain.com/api-key). It is sent as the `X-API-Key` header and never appears in node output.
-- **Company Code**: issued by the PayCaptain team. Every node can override it under Options.
+- **Company Code**: issued by the PayCaptain team. The node can override it under Options.
 - **Base URL**: leave as `https://api.paycaptain.com` unless PayCaptain gives you another environment.
 
 The credential test calls `GET /employees` for the company code.
@@ -63,7 +64,6 @@ The nodes cannot see everything, so these stay with your workflow:
 
 - Change detection and the history rules use the workflow's static data, which n8n saves only for **active** (production) executions. Manual test runs always send.
 - The rate-limit queue is per n8n process. In queue mode with several workers, keep PayCaptain workflows on one worker or lower their concurrency.
-- The Trigger looks back two days on each poll and remembers what it has emitted, so a change is reported once. The first active poll sets a baseline and emits nothing. _Fetch Test Event_ returns up to five employees changed in the last 30 days.
 - Field names follow API v1.0.1 exactly, including `thrursday` and, in payslip output, `hrEmployee_Id`, `MailingCountry`, `employeePensoin` and `employerPensoin`.
 
 ## Development

@@ -20,10 +20,18 @@ function makeContext({
 		return typeof v === 'function' ? v(i) : v;
 	};
 	const ctx = {
+		params,
 		calls,
 		staticData,
 		getInputData: () => items,
-		getNode: () => ({ id: '1', name: 'PayCaptain', type: 'test', typeVersion: 1, position: [0, 0], parameters: {} }),
+		getNode: () => ({
+			id: '1',
+			name: 'PayCaptain',
+			type: 'test',
+			typeVersion: 1,
+			position: [0, 0],
+			parameters: {},
+		}),
 		getNodeParameter: poll
 			? (name, fallback = NO_FALLBACK) => {
 					const v = read(name, 0);
@@ -58,7 +66,13 @@ function makeContext({
 	return ctx;
 }
 
-const ok = (body = { success: true, message: 'Payload received.', messageId: '63052d35-0845-4d49-b8ae-588640867757' }) => ({
+const ok = (
+	body = {
+		success: true,
+		message: 'Payload received.',
+		messageId: '63052d35-0845-4d49-b8ae-588640867757',
+	},
+) => ({
 	statusCode: 200,
 	body,
 });

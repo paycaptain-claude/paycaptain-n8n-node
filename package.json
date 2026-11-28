@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-paycaptain",
-  "version": "0.1.0",
-  "description": "n8n community nodes for PayCaptain UK payroll: employees, shifts, pay elements, payslips and an employee trigger, validated against the published PayCaptain field rules before anything is sent.",
+  "version": "0.2.0",
+  "description": "n8n community node for PayCaptain UK payroll: employees, shifts, pay elements and payslips, validated against the published PayCaptain field rules before anything is sent.",
   "license": "MIT",
   "homepage": "https://developer.paycaptain.com",
   "keywords": [
@@ -42,11 +42,7 @@
       "dist/credentials/PayCaptainApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/PayCaptainEmployee/PayCaptainEmployee.node.js",
-      "dist/nodes/PayCaptainShift/PayCaptainShift.node.js",
-      "dist/nodes/PayCaptainPayElement/PayCaptainPayElement.node.js",
-      "dist/nodes/PayCaptainPayslip/PayCaptainPayslip.node.js",
-      "dist/nodes/PayCaptainTrigger/PayCaptainTrigger.node.js"
+      "dist/nodes/PayCaptain/PayCaptain.node.js"
     ]
   },
   "devDependencies": {

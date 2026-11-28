@@ -3,16 +3,23 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const { makeContext, ok, employee } = require('./helpers');
 
-const { PayCaptainEmployee } = require('../dist/nodes/PayCaptainEmployee/PayCaptainEmployee.node.js');
-const { PayCaptainShift } = require('../dist/nodes/PayCaptainShift/PayCaptainShift.node.js');
-const { PayCaptainPayElement } = require('../dist/nodes/PayCaptainPayElement/PayCaptainPayElement.node.js');
-const { PayCaptainPayslip } = require('../dist/nodes/PayCaptainPayslip/PayCaptainPayslip.node.js');
-const { PayCaptainTrigger } = require('../dist/nodes/PayCaptainTrigger/PayCaptainTrigger.node.js');
+const { PayCaptain } = require('../dist/nodes/PayCaptain/PayCaptain.node.js');
 const { PayCaptainApi } = require('../dist/credentials/PayCaptainApi.credentials.js');
 const { validate, normalise } = require('../dist/nodes/shared/validate.js');
 const { rateLimitWait } = require('../dist/nodes/shared/transport.js');
 
-const run = (Node, ctx) => new Node().execute.call(ctx);
+// One node: each call names the resource the old per-capability node handled.
+const RESOURCE = {
+	employee: 'employee',
+	shift: 'shift',
+	payElement: 'payElement',
+	payslip: 'payslip',
+};
+const run = (resource, ctx) => {
+	const params = ctx.params;
+	if (params.resource === undefined) params.resource = RESOURCE[resource];
+	return new PayCaptain().execute.call(ctx);
+};
 
 // ---------- Employee: Create or Update ----------
 
@@ -33,7 +40,7 @@ function mappedEmployeeParams(overrides = {}) {
 
 test('E: mapped employee is validated, normalised and posted with the credential', async () => {
 	const ctx = makeContext({ params: mappedEmployeeParams(), responses: [ok()] });
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(ctx.calls.length, 1);
 	const call = ctx.calls[0];
 	assert.equal(call.credentialName, 'payCaptainApi'); // I-01: X-API-Key added by the credential
@@ -51,27 +58,34 @@ test('E: mapped employee is validated, normalised and posted with the credential
 
 test('E-17/E-18: unchanged employee is skipped, a changed one is sent', async () => {
 	const staticData = {};
-	await run(PayCaptainEmployee, makeContext({ params: mappedEmployeeParams(), responses: [ok()], staticData }));
+	await run(
+		'employee',
+		makeContext({ params: mappedEmployeeParams(), responses: [ok()], staticData }),
+	);
 	const again = makeContext({ params: mappedEmployeeParams(), staticData });
-	const [out] = await run(PayCaptainEmployee, again);
+	const [out] = await run('employee', again);
 	assert.equal(again.calls.length, 0);
 	assert.equal(out[0].json.sent, false);
 	assert.match(out[0].json.skipped, /Unchanged/);
-	const changed = makeContext({ params: mappedEmployeeParams({ lastName: 'Smyth' }), responses: [ok()], staticData });
-	await run(PayCaptainEmployee, changed);
+	const changed = makeContext({
+		params: mappedEmployeeParams({ lastName: 'Smyth' }),
+		responses: [ok()],
+		staticData,
+	});
+	await run('employee', changed);
 	assert.equal(changed.calls.length, 1);
 });
 
 test('E-01/E-03/E-04: invalid employee is not sent and every problem is listed', async () => {
 	const params = mappedEmployeeParams({ gender: '', mailingPostalCode: 'PC1 234' });
-	await assert.rejects(run(PayCaptainEmployee, makeContext({ params })), (err) => {
+	await assert.rejects(run('employee', makeContext({ params })), (err) => {
 		assert.match(err.message, /does not meet PayCaptain's rules/);
 		assert.match(err.description, /gender: Required/);
 		assert.match(err.description, /mailingPostalCode/);
 		return true;
 	});
 	const ctx = makeContext({ params, continueOnFail: true });
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(ctx.calls.length, 0);
 	assert.equal(out[0].json.success, false);
 	assert.equal(out[0].json.validationErrors.length, 2);
@@ -84,17 +98,33 @@ test('E-02: Salaried without salary is rejected; Hourly needs rateOfPay', () => 
 	assert.ok(validate('employee', record).errors.some((x) => x.field === 'salary'));
 	const hourly = normalise('employee', { ...e, payBasis: 'Hourly' }, { company: 'ABC' }).record;
 	assert.ok(validate('employee', hourly).errors.some((x) => x.field === 'rateOfPay'));
-	const fixed = normalise('employee', { ...e, payBasis: 'Hourly', rateOfPay: 15.25 }, { company: 'ABC' }).record;
+	const fixed = normalise(
+		'employee',
+		{ ...e, payBasis: 'Hourly', rateOfPay: 15.25 },
+		{ company: 'ABC' },
+	).record;
 	assert.deepEqual(validate('employee', fixed).errors, []);
 });
 
 test('validator rejects and accepts the same values as the developer site', () => {
 	const bad = [
-		['gender', 'male'], ['gender', 'Other'], ['mailingPostalCode', 'PC1 234'], ['mailingPostalCode', 'SW1A1AA'],
-		['mailingPostalCode', 'XSW1A 1AAX'], ['mailingCountry', 'UK'], ['dateOfBirth', '01/01/2000'],
-		['startDate', '2023-13-01'], ['payBasis', 'Daily'], ['niNumber', 'QQ123456C'], ['niNumber', 'AB 12 34 56 C'],
-		['starterDeclaration', 'D'], ['bankAccountNumber', '1234567'], ['bankAccountSortCode', '12-34-56'],
-		['email', 'not-an-email'], ['leaveDate', '2023-01-01'], ['dateOfBirth', '2999-01-01'],
+		['gender', 'male'],
+		['gender', 'Other'],
+		['mailingPostalCode', 'PC1 234'],
+		['mailingPostalCode', 'SW1A1AA'],
+		['mailingPostalCode', 'XSW1A 1AAX'],
+		['mailingCountry', 'UK'],
+		['dateOfBirth', '01/01/2000'],
+		['startDate', '2023-13-01'],
+		['payBasis', 'Daily'],
+		['niNumber', 'QQ123456C'],
+		['niNumber', 'AB 12 34 56 C'],
+		['starterDeclaration', 'D'],
+		['bankAccountNumber', '1234567'],
+		['bankAccountSortCode', '12-34-56'],
+		['email', 'not-an-email'],
+		['leaveDate', '2023-01-01'],
+		['dateOfBirth', '2999-01-01'],
 		['payEffectiveDate', '2023-11-30'],
 	];
 	for (const [k, v] of bad) {
@@ -102,8 +132,12 @@ test('validator rejects and accepts the same values as the developer site', () =
 		assert.ok(validate('employee', record).errors.length > 0, `${k}=${v} should be rejected`);
 	}
 	const good = [
-		['mailingPostalCode', 'M1 1AE'], ['mailingPostalCode', 'ec1a 1bb'], ['mailingPostalCode', 'GIR 0AA'],
-		['niNumber', 'AB123456C'], ['leaveDate', '2024-01-01'], ['bankAccountNumber', '01234567'],
+		['mailingPostalCode', 'M1 1AE'],
+		['mailingPostalCode', 'ec1a 1bb'],
+		['mailingPostalCode', 'GIR 0AA'],
+		['niNumber', 'AB123456C'],
+		['leaveDate', '2024-01-01'],
+		['bankAccountNumber', '01234567'],
 	];
 	for (const [k, v] of good) {
 		const { record } = normalise('employee', { ...employee(), [k]: v }, { company: 'ABC' });
@@ -114,64 +148,104 @@ test('validator rejects and accepts the same values as the developer site', () =
 test('JSON mode strips unknown fields, coerces numbers and suggests misspellings', async () => {
 	const json = { ...employee(), salary: '12000', thursday: true, internalNotes: 'x' };
 	const ctx = makeContext({
-		params: { operation: 'upsert', inputMode: 'json', jsonBody: json, options: { companyCode: 'XYZ' } },
+		params: {
+			operation: 'upsert',
+			inputMode: 'json',
+			jsonBody: json,
+			options: { companyCode: 'XYZ' },
+		},
 		responses: [ok()],
 	});
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	const body = ctx.calls[0].body;
 	assert.equal(body.salary, 12000);
 	assert.equal(body.company, 'XYZ');
 	assert.equal(body.thursday, undefined);
 	assert.equal(body.internalNotes, undefined);
-	assert.ok(out[0].json.warnings.some((w) => w.field === 'thursday' && /thrursday/.test(w.message)));
+	assert.ok(
+		out[0].json.warnings.some((w) => w.field === 'thursday' && /thrursday/.test(w.message)),
+	);
 });
 
 test('Weekly Hours in Hundredths divides by 100; 4000 hours is otherwise rejected', async () => {
 	const json = { ...employee(), normalWeeklyHours: 4000 };
 	await assert.rejects(
-		run(PayCaptainEmployee, makeContext({ params: { operation: 'upsert', inputMode: 'json', jsonBody: json, options: {} } })),
+		run(
+			'employee',
+			makeContext({
+				params: { operation: 'upsert', inputMode: 'json', jsonBody: json, options: {} },
+			}),
+		),
 		/does not meet/,
 	);
 	const ctx = makeContext({
-		params: { operation: 'upsert', inputMode: 'json', jsonBody: json, options: { weeklyHoursInHundredths: true } },
+		params: {
+			operation: 'upsert',
+			inputMode: 'json',
+			jsonBody: json,
+			options: { weeklyHoursInHundredths: true },
+		},
 		responses: [ok()],
 	});
-	await run(PayCaptainEmployee, ctx);
+	await run('employee', ctx);
 	assert.equal(ctx.calls[0].body.normalWeeklyHours, 40);
 });
 
 test('Validate Only checks without sending', async () => {
 	const ctx = makeContext({ params: mappedEmployeeParams({ options: { validateOnly: true } }) });
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(ctx.calls.length, 0);
 	assert.equal(out[0].json.valid, true);
 });
 
 test('E-12/E-15: payroll code reuse and overlapping employments are rejected', async () => {
 	const staticData = {};
-	await run(PayCaptainEmployee, makeContext({ params: mappedEmployeeParams(), responses: [ok()], staticData }));
+	await run(
+		'employee',
+		makeContext({ params: mappedEmployeeParams(), responses: [ok()], staticData }),
+	);
 	// someone else with the same payroll code
 	await assert.rejects(
-		run(PayCaptainEmployee, makeContext({ params: mappedEmployeeParams({ hrEmployeeId: '555' }), staticData })),
+		run(
+			'employee',
+			makeContext({ params: mappedEmployeeParams({ hrEmployeeId: '555' }), staticData }),
+		),
 		(err) => /Already used for HR Employee ID 9876543210/.test(err.description),
 	);
 	// same person, new code, overlapping the open employment
 	await assert.rejects(
-		run(PayCaptainEmployee, makeContext({ params: mappedEmployeeParams({ payrollCode: '124', startDate: '2024-06-01', payEffectiveDate: '2024-06-01' }), staticData })),
+		run(
+			'employee',
+			makeContext({
+				params: mappedEmployeeParams({
+					payrollCode: '124',
+					startDate: '2024-06-01',
+					payEffectiveDate: '2024-06-01',
+				}),
+				staticData,
+			}),
+		),
 		(err) => /Overlaps/.test(err.description),
 	);
 	// E-16: after a leave date, a later non-overlapping employment is accepted
-	await run(PayCaptainEmployee, makeContext({
-		params: mappedEmployeeParams({ additionalFields: { leaveDate: '2024-03-31' } }),
-		responses: [ok()],
-		staticData,
-	}));
+	await run(
+		'employee',
+		makeContext({
+			params: mappedEmployeeParams({ additionalFields: { leaveDate: '2024-03-31' } }),
+			responses: [ok()],
+			staticData,
+		}),
+	);
 	const rehire = makeContext({
-		params: mappedEmployeeParams({ payrollCode: '124', startDate: '2024-06-01', payEffectiveDate: '2024-06-01' }),
+		params: mappedEmployeeParams({
+			payrollCode: '124',
+			startDate: '2024-06-01',
+			payEffectiveDate: '2024-06-01',
+		}),
 		responses: [ok()],
 		staticData,
 	});
-	await run(PayCaptainEmployee, rehire);
+	await run('employee', rehire);
 	assert.equal(rehire.calls.length, 1);
 });
 
@@ -180,9 +254,14 @@ test('E-12/E-15: payroll code reuse and overlapping employments are rejected', a
 test('I-07: a 400 is not retried and surfaces the messageId', async () => {
 	const ctx = makeContext({
 		params: mappedEmployeeParams(),
-		responses: [{ statusCode: 400, body: { success: false, message: 'There was an issue.', messageId: '76eadc6a' } }],
+		responses: [
+			{
+				statusCode: 400,
+				body: { success: false, message: 'There was an issue.', messageId: '76eadc6a' },
+			},
+		],
 	});
-	await assert.rejects(run(PayCaptainEmployee, ctx), (err) => {
+	await assert.rejects(run('employee', ctx), (err) => {
 		assert.match(err.description, /76eadc6a/);
 		return true;
 	});
@@ -195,7 +274,7 @@ test('I-02/I-03: 429 and 5xx are retried with backoff', async () => {
 		responses: [{ statusCode: 429, body: {} }, { statusCode: 503, body: {} }, ok()],
 	});
 	const started = Date.now();
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(ctx.calls.length, 3);
 	assert.ok(Date.now() - started >= 3000, 'waited 1s then 2s');
 	assert.equal(out[0].json.sent, true);
@@ -231,12 +310,12 @@ const shiftParams = (op) => ({
 test('A: shift Create or Update sends archived false; Archive sends archived true (A-07)', async () => {
 	const staticData = {};
 	const up = makeContext({ params: shiftParams('upsert'), responses: [ok()], staticData });
-	await run(PayCaptainShift, up);
+	await run('shift', up);
 	assert.equal(up.calls[0].url, 'https://api.paycaptain.com/shift');
 	assert.equal(up.calls[0].body.archived, false);
 	assert.equal(up.calls[0].body.date, '2026-11-02');
 	const ar = makeContext({ params: shiftParams('archive'), responses: [ok()], staticData });
-	const [out] = await run(PayCaptainShift, ar);
+	const [out] = await run('shift', ar);
 	assert.equal(ar.calls.length, 1, 'archiving counts as a change and is resubmitted');
 	assert.equal(ar.calls[0].body.archived, true);
 	assert.equal(out[0].json.archived, true);
@@ -247,7 +326,7 @@ test('A-03/A-05/A-09: invalid shift type, empty shiftId and Salaried basis are r
 		params: { ...shiftParams('upsert'), shiftId: '', type: 'Overtime', payBasis: 'Salaried' },
 		continueOnFail: true,
 	});
-	const [out] = await run(PayCaptainShift, ctx);
+	const [out] = await run('shift', ctx);
 	const fields = out[0].json.validationErrors.map((e) => e.field).sort();
 	assert.deepEqual(fields, ['payBasis', 'shiftId', 'type']);
 });
@@ -267,27 +346,42 @@ test('P: pay element is posted to /payment; P-06 rejects a bad date', async () =
 		options: {},
 	};
 	const ctx = makeContext({ params, responses: [ok()] });
-	await run(PayCaptainPayElement, ctx);
+	await run('payElement', ctx);
 	assert.equal(ctx.calls[0].url, 'https://api.paycaptain.com/payment');
 	assert.equal(ctx.calls[0].body.description, 'Quarterly bonus');
 	await assert.rejects(
-		run(PayCaptainPayElement, makeContext({ params: { ...params, date: '28/11/2026' } })),
+		run('payElement', makeContext({ params: { ...params, date: '28/11/2026' } })),
 		(err) => /date: Must be a real date/.test(err.description),
 	);
 });
 
 // ---------- Reads ----------
 
-const page = (n, start = 0) => Array.from({ length: n }, (_, k) => ({ hrEmployeeId: String(start + k), payrollCode: 'P' + (start + k) }));
+const page = (n, start = 0) =>
+	Array.from({ length: n }, (_, k) => ({
+		hrEmployeeId: String(start + k),
+		payrollCode: 'P' + (start + k),
+	}));
 
 test('I-08: Get Many employees follows pages until a 204', async () => {
 	const ctx = makeContext({
-		params: { operation: 'getAll', returnAll: true, filters: { includeFormer: true, lastModifiedDate: '2026-11-01T00:00:00' } },
-		responses: [{ statusCode: 200, body: page(50) }, { statusCode: 200, body: page(50, 50) }, { statusCode: 204, body: '' }],
+		params: {
+			operation: 'getAll',
+			returnAll: true,
+			filters: { includeFormer: true, lastModifiedDate: '2026-11-01T00:00:00' },
+		},
+		responses: [
+			{ statusCode: 200, body: page(50) },
+			{ statusCode: 200, body: page(50, 50) },
+			{ statusCode: 204, body: '' },
+		],
 	});
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(out.length, 100);
-	assert.deepEqual(ctx.calls.map((c) => c.qs.page), [1, 2, 3]);
+	assert.deepEqual(
+		ctx.calls.map((c) => c.qs.page),
+		[1, 2, 3],
+	);
 	assert.equal(ctx.calls[0].qs.company, 'ABC');
 	assert.equal(ctx.calls[0].qs.lastModifiedDate, '2026-11-01');
 	assert.equal(ctx.calls[0].qs.includeFormer, true);
@@ -296,16 +390,24 @@ test('I-08: Get Many employees follows pages until a 204', async () => {
 test('Get Many respects the limit', async () => {
 	const ctx = makeContext({
 		params: { operation: 'getAll', returnAll: false, limit: 60, filters: {} },
-		responses: [{ statusCode: 200, body: page(50) }, { statusCode: 200, body: page(50, 50) }],
+		responses: [
+			{ statusCode: 200, body: page(50) },
+			{ statusCode: 200, body: page(50, 50) },
+		],
 	});
-	const [out] = await run(PayCaptainEmployee, ctx);
+	const [out] = await run('employee', ctx);
 	assert.equal(out.length, 60);
 	assert.equal(ctx.calls.length, 2);
 });
 
 const payslip = {
 	payslip: { id: 'ps1', payPeriod: '2026-11', date: '2026-11-28', payGroup: 'Monthly' },
-	employee: { hrEmployee_Id: '9876543210', payrollCode: '123', firstName: 'Jason', lastName: 'Smith' },
+	employee: {
+		hrEmployee_Id: '9876543210',
+		payrollCode: '123',
+		firstName: 'Jason',
+		lastName: 'Smith',
+	},
 	totals: { gross: 1000, net: 800 },
 	payslipLines: [
 		{ payslipLineId: 'l1', payslipId: 'ps1', code: 'Salary', total: 1000 },
@@ -315,36 +417,33 @@ const payslip = {
 
 test('I-09: payslips by pay period, one item per payslip or per line', async () => {
 	const ctx = makeContext({
-		params: { operation: 'getAll', payPeriod: '2026-11', returnAll: true, output: 'payslips', options: {} },
+		params: {
+			operation: 'getAll',
+			payPeriod: '2026-11',
+			returnAll: true,
+			output: 'payslips',
+			options: {},
+		},
 		responses: [{ statusCode: 200, body: [payslip] }],
 	});
-	const [out] = await run(PayCaptainPayslip, ctx);
+	const [out] = await run('payslip', ctx);
 	assert.equal(out.length, 1);
 	assert.equal(ctx.calls[0].qs.payPeriod, '2026-11');
 	const lines = makeContext({
-		params: { operation: 'getAll', payPeriod: '2026-11', returnAll: true, output: 'lines', options: {} },
+		params: {
+			operation: 'getAll',
+			payPeriod: '2026-11',
+			returnAll: true,
+			output: 'lines',
+			options: {},
+		},
 		responses: [{ statusCode: 200, body: [payslip] }],
 	});
-	const [rows] = await run(PayCaptainPayslip, lines);
+	const [rows] = await run('payslip', lines);
 	assert.equal(rows.length, 2);
 	assert.equal(rows[1].json.hrEmployeeId, '9876543210');
 	assert.equal(rows[1].json.code, 'Tax');
 	assert.equal(rows[1].json.payPeriod, '2026-11');
-});
-
-// ---------- Trigger ----------
-
-test('Trigger: first poll sets a baseline, later polls emit only changed employees', async () => {
-	const staticData = {};
-	const trigger = new PayCaptainTrigger();
-	const poll = (body) =>
-		trigger.poll.call(makeContext({ poll: true, params: { options: {} }, responses: [{ statusCode: 200, body }], staticData }));
-	const a = { hrEmployeeId: '1', payrollCode: '1', lastName: 'Smith' };
-	const b = { hrEmployeeId: '2', payrollCode: '2', lastName: 'Jones' };
-	assert.equal(await poll([a, b]), null);
-	assert.equal(await poll([a, b]), null);
-	const result = await poll([a, { ...b, lastName: 'Jones-Smith' }, { hrEmployeeId: '3', payrollCode: '3' }]);
-	assert.deepEqual(result[0].map((x) => x.json.hrEmployeeId), ['2', '3']);
 });
 
 // ---------- Credential ----------

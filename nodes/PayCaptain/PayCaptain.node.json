@@ -1,5 +1,5 @@
 {
-	"node": "n8n-nodes-paycaptain.payCaptainShift",
+	"node": "n8n-nodes-paycaptain.payCaptain",
 	"nodeVersion": "1.0",
 	"codexVersion": "1.0",
 	"categories": ["Finance & Accounting"],

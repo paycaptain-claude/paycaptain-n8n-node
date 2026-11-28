@@ -50,9 +50,13 @@ const FIELD_PROPERTIES: Record<Entity, (show: Show) => INodeProperties[]> = {
 };
 
 /** Input mode, field mapping, JSON body and options for a Create or Update / Archive operation. */
-export function upsertProperties(entity: Entity, operations: string[]): INodeProperties[] {
+export function upsertProperties(
+	entity: Entity,
+	resource: string,
+	operations: string[],
+): INodeProperties[] {
 	const noun = NOUN[entity];
-	const show: Show = { operation: operations };
+	const show: Show = { resource: [resource], operation: operations };
 	const options: INodeProperties[] = [
 		{
 			displayName: 'Company Code',
@@ -93,7 +97,7 @@ export function upsertProperties(entity: Entity, operations: string[]): INodePro
 		props.push({
 			displayName:
 				'Only send approved shifts. Your workflow must include an approval step before this node.',
-			name: 'approvalNotice',
+			name: 'shiftApprovalNotice',
 			type: 'notice',
 			default: '',
 			displayOptions: { show },
