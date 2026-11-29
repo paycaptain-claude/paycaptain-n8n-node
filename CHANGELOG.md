@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.1
+
+- First release published from GitHub Actions with npm Trusted Publishing and provenance.
+- MIT LICENSE (PayCaptain Payroll Solutions Limited) and example workflows.
+
 ## 0.4.0
 
 - Payslip Get Many: Money Values setting. Totals and line totals rounded to 2 decimal places by default, or returned as text with exactly 2 decimal places ("1000.50").

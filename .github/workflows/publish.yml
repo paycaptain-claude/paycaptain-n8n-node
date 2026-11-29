@@ -81,6 +81,9 @@ jobs:
           node-version: 'lts/*'
           cache: 'npm'
 
+      - name: Use npm 11.5.1 or later (required for Trusted Publishing)
+        run: 'npm install -g npm@^11.5.1'
+
       - name: Install dependencies
         run: 'npm ci'
 
