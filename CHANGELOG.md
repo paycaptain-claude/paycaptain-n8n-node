@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.3
+
+- Required dropdowns (Gender, Pay Basis, Shift Type, Shift Pay Basis) start on "Choose…" instead of an empty default, so the source passes n8n's attested-source lint. Nothing is sent until a real option is chosen.
+
 ## 0.4.2
 
 - Credential test is now declarative (no deprecated `request` helper), so the package passes `@n8n/scan-community-package`. A wrong key is still rejected; a valid key passes.

@@ -141,7 +141,15 @@ function prop(f, { topLevel }) {
 			.filter((v) => v !== null)
 			.sort((a, b) => a.localeCompare(b))
 			.map((v) => ({ name: v, value: v }));
-		p.default = topLevel ? '' : p.options[0].value;
+		if (topLevel) {
+			// A required payroll choice (gender, pay basis, shift type) is never
+			// defaulted to a real value. "Choose…" sends nothing, so validation
+			// reports the field as required until a real option is picked.
+			p.options.unshift({ name: 'Choose…', value: '' });
+			p.default = '';
+		} else {
+			p.default = p.options[0].value;
+		}
 	} else if (f.type === 'boolean') {
 		p.type = 'boolean';
 		p.default = f.default ?? false;
@@ -220,10 +228,7 @@ for (const entity of Object.keys(specOut)) {
 	out += `\nexport function ${entity}FieldProperties(show: Show): INodeProperties[] {\n\treturn [\n`;
 	for (const { p, cond } of topProps) {
 		const display = `{ show: { ...show${cond ? `, ${cond}` : ''} } }`;
-		// A required HMRC/payroll choice (gender, pay basis, shift type) must be made
-		// deliberately, so it has no default option.
-		const def = p.type === 'options' && p.default === '' ? RAW('__REQUIRED_CHOICE__') : p.default;
-		out += `\t\t${ts({ ...p, default: def, displayOptions: RAW(display) }, 2)},\n`;
+		out += `\t\t${ts({ ...p, displayOptions: RAW(display) }, 2)},\n`;
 	}
 	const coll = {
 		displayName: 'Additional Fields',
@@ -237,9 +242,5 @@ for (const entity of Object.keys(specOut)) {
 	out += `\t\t${ts(coll, 2)},\n\t];\n}\n`;
 }
 
-out = out.replace(
-	/^(\t+)default: __REQUIRED_CHOICE__/gm,
-	"$1// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options\n$1default: ''",
-);
 fs.writeFileSync(path.join(root, 'nodes/shared/fieldProperties.ts'), out);
 console.log(`Generated spec.ts and fieldProperties.ts from ${src}`);

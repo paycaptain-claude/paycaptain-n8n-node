@@ -571,3 +571,26 @@ test('Money: As Returned leaves values untouched', async () => {
 	assert.equal(item.json.totals.net, 812.3449999);
 	assert.equal(item.json.payslipLines[0].total, 106.7738);
 });
+
+test('Required dropdowns start on "Choose…", which sends nothing and is reported as required', async () => {
+	const d = new PayCaptain().description;
+	const required = d.properties.filter((p) => p.type === 'options' && p.required);
+	assert.ok(required.length >= 4);
+	for (const p of required) {
+		assert.equal(p.default, '', `${p.name} has no real default`);
+		assert.deepEqual(p.options[0], { name: 'Choose…', value: '' });
+		assert.ok(
+			p.options.some((o) => o.value === p.default),
+			`${p.name} default is one of its options`,
+		);
+	}
+	const ctx = makeContext({
+		params: { ...mappedEmployeeParams({ gender: '' }), resource: 'employee', companyCode: 'ABC' },
+		continueOnFail: true,
+	});
+	const [out] = await new PayCaptain().execute.call(ctx);
+	assert.equal(ctx.calls.length, 0);
+	assert.ok(
+		out[0].json.validationErrors.some((e) => e.field === 'gender' && e.message === 'Required.'),
+	);
+});

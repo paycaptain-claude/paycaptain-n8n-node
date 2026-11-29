@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-paycaptain",
-	"version": "0.4.2",
+	"version": "0.4.3",
 	"description": "n8n community node for PayCaptain UK payroll: employees, shifts, pay elements and payslips, validated against the published PayCaptain field rules before anything is sent.",
 	"license": "MIT",
 	"homepage": "https://developer.paycaptain.com",

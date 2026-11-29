@@ -64,6 +64,10 @@ export function employeeFieldProperties(show: Show): INodeProperties[] {
 			type: 'options',
 			options: [
 				{
+					name: 'Choose…',
+					value: '',
+				},
+				{
 					name: 'Female',
 					value: 'Female',
 				},
@@ -72,7 +76,6 @@ export function employeeFieldProperties(show: Show): INodeProperties[] {
 					value: 'Male',
 				},
 			],
-			// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options
 			default: '',
 			required: true,
 			description:
@@ -146,6 +149,10 @@ export function employeeFieldProperties(show: Show): INodeProperties[] {
 			type: 'options',
 			options: [
 				{
+					name: 'Choose…',
+					value: '',
+				},
+				{
 					name: 'Hourly',
 					value: 'Hourly',
 				},
@@ -154,7 +161,6 @@ export function employeeFieldProperties(show: Show): INodeProperties[] {
 					value: 'Salaried',
 				},
 			],
-			// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options
 			default: '',
 			required: true,
 			description:
@@ -533,6 +539,10 @@ export function shiftFieldProperties(show: Show): INodeProperties[] {
 			type: 'options',
 			options: [
 				{
+					name: 'Choose…',
+					value: '',
+				},
+				{
 					name: 'Holiday',
 					value: 'Holiday',
 				},
@@ -549,7 +559,6 @@ export function shiftFieldProperties(show: Show): INodeProperties[] {
 					value: 'Working',
 				},
 			],
-			// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options
 			default: '',
 			required: true,
 			description: 'What the record represents. Exactly one of the allowed values.',
@@ -561,6 +570,10 @@ export function shiftFieldProperties(show: Show): INodeProperties[] {
 			type: 'options',
 			options: [
 				{
+					name: 'Choose…',
+					value: '',
+				},
+				{
 					name: 'Daily',
 					value: 'Daily',
 				},
@@ -569,7 +582,6 @@ export function shiftFieldProperties(show: Show): INodeProperties[] {
 					value: 'Hourly',
 				},
 			],
-			// eslint-disable-next-line n8n-nodes-base/node-param-default-wrong-for-options
 			default: '',
 			required: true,
 			description:
