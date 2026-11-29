@@ -1,58 +1,58 @@
 {
-  "name": "n8n-nodes-paycaptain",
-  "version": "0.4.0",
-  "description": "n8n community node for PayCaptain UK payroll: employees, shifts, pay elements and payslips, validated against the published PayCaptain field rules before anything is sent.",
-  "license": "MIT",
-  "homepage": "https://developer.paycaptain.com",
-  "keywords": [
-    "n8n-community-node-package",
-    "n8n",
-    "paycaptain",
-    "payroll",
-    "uk payroll",
-    "paye",
-    "hris"
-  ],
-  "author": {
-    "name": "PayCaptain",
-    "email": "developer@paycaptain.com"
-  },
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/paycaptain-claude/paycaptain-n8n-node.git"
-  },
-  "scripts": {
-    "build": "n8n-node build",
-    "build:watch": "tsc --watch",
-    "dev": "n8n-node dev",
-    "lint": "n8n-node lint",
-    "lint:fix": "n8n-node lint --fix",
-    "release": "n8n-node release",
-    "prepublishOnly": "n8n-node prerelease",
-    "generate": "node scripts/generate-fields.mjs && prettier --write nodes/shared/spec.ts nodes/shared/fieldProperties.ts",
-    "test": "n8n-node build && node --test test/*.test.js"
-  },
-  "files": [
-    "dist"
-  ],
-  "n8n": {
-    "n8nNodesApiVersion": 1,
-    "strict": true,
-    "credentials": [
-      "dist/credentials/PayCaptainApi.credentials.js"
-    ],
-    "nodes": [
-      "dist/nodes/PayCaptain/PayCaptain.node.js"
-    ]
-  },
-  "devDependencies": {
-    "@n8n/node-cli": "*",
-    "eslint": "9.32.0",
-    "prettier": "3.6.2",
-    "release-it": "^21.1.0",
-    "typescript": "5.9.2"
-  },
-  "peerDependencies": {
-    "n8n-workflow": "*"
-  }
+	"name": "n8n-nodes-paycaptain",
+	"version": "0.4.0",
+	"description": "n8n community node for PayCaptain UK payroll: employees, shifts, pay elements and payslips, validated against the published PayCaptain field rules before anything is sent.",
+	"license": "MIT",
+	"homepage": "https://developer.paycaptain.com",
+	"keywords": [
+		"n8n-community-node-package",
+		"n8n",
+		"paycaptain",
+		"payroll",
+		"uk payroll",
+		"paye",
+		"hris"
+	],
+	"author": {
+		"name": "PayCaptain Payroll Solutions Limited",
+		"email": "developer@paycaptain.com"
+	},
+	"repository": {
+		"type": "git",
+		"url": "https://github.com/paycaptain-claude/paycaptain-n8n-node.git"
+	},
+	"scripts": {
+		"build": "n8n-node build",
+		"build:watch": "tsc --watch",
+		"dev": "n8n-node dev",
+		"lint": "n8n-node lint",
+		"lint:fix": "n8n-node lint --fix",
+		"release": "n8n-node release",
+		"prepublishOnly": "n8n-node prerelease",
+		"generate": "node scripts/generate-fields.mjs && prettier --write nodes/shared/spec.ts nodes/shared/fieldProperties.ts",
+		"test": "n8n-node build && node --test test/*.test.js"
+	},
+	"files": [
+		"dist"
+	],
+	"n8n": {
+		"n8nNodesApiVersion": 1,
+		"strict": true,
+		"credentials": [
+			"dist/credentials/PayCaptainApi.credentials.js"
+		],
+		"nodes": [
+			"dist/nodes/PayCaptain/PayCaptain.node.js"
+		]
+	},
+	"devDependencies": {
+		"@n8n/node-cli": "*",
+		"eslint": "9.32.0",
+		"prettier": "3.6.2",
+		"release-it": "^21.1.0",
+		"typescript": "5.9.2"
+	},
+	"peerDependencies": {
+		"n8n-workflow": "*"
+	}
 }
