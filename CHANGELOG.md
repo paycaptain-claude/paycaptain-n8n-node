@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.4.2
+
+- Credential test is now declarative (no deprecated `request` helper), so the package passes `@n8n/scan-community-package`. A wrong key is still rejected; a valid key passes.
+- First release published from GitHub Actions with npm Trusted Publishing and provenance.
+
 ## 0.4.1
 
-- First release published from GitHub Actions with npm Trusted Publishing and provenance.
+- Not published (publish workflow failed).
 - MIT LICENSE (PayCaptain Payroll Solutions Limited) and example workflows.
 
 ## 0.4.0

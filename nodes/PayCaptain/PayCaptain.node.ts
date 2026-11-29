@@ -8,7 +8,6 @@ import type {
 } from 'n8n-workflow';
 import { NodeApiError, NodeConnectionTypes, NodeOperationError } from 'n8n-workflow';
 
-import { credentialTest } from '../shared/credentialTest';
 import type { MoneyFormat } from '../shared/money';
 import { formatLine, formatPayslip } from '../shared/money';
 import { getAllPages, getCompanyCode } from '../shared/transport';
@@ -34,7 +33,7 @@ export class PayCaptain implements INodeType {
 		usableAsTool: true,
 		inputs: [NodeConnectionTypes.Main],
 		outputs: [NodeConnectionTypes.Main],
-		credentials: [{ name: 'payCaptainApi', required: true, testedBy: 'payCaptainApiTest' }],
+		credentials: [{ name: 'payCaptainApi', required: true }],
 		properties: [
 			{
 				displayName: 'Resource',
@@ -264,10 +263,6 @@ export class PayCaptain implements INodeType {
 				],
 			},
 		],
-	};
-
-	methods = {
-		credentialTest: { payCaptainApiTest: credentialTest },
 	};
 
 	async execute(this: IExecuteFunctions): Promise<INodeExecutionData[][]> {

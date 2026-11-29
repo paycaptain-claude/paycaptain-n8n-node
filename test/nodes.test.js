@@ -450,7 +450,6 @@ test('I-09: payslips by pay period, one item per payslip or per line', async () 
 
 // ---------- Credential ----------
 
-const { credentialTest } = require('../dist/nodes/shared/credentialTest.js');
 const { injectDomainRestrictionFields } = require('n8n-workflow');
 
 test('Credential has only the API key, so n8n adds no domain list and no Custom API Call', () => {
@@ -468,7 +467,7 @@ test('Credential has only the API key, so n8n adds no domain list and no Custom 
 		['apiKey'],
 	);
 	const d = new PayCaptain().description;
-	assert.equal(d.credentials[0].testedBy, 'payCaptainApiTest');
+	assert.equal(d.credentials[0].testedBy, undefined);
 	for (const p of d.properties.filter((x) => x.name === 'resource' || x.name === 'operation')) {
 		assert.ok(!p.options.some((o) => /Custom API Call/.test(o.name)));
 	}
@@ -487,30 +486,21 @@ test('Company Code is a required field on every resource and operation', async (
 	assert.equal(ctx.calls.length, 0);
 });
 
-test('Credential test: 401/403 rejects the key, 400 (no company) accepts it', async () => {
-	const tester = (statusCode) => ({ helpers: { request: async (o) => ({ statusCode, sent: o }) } });
+test('Credential test: sends the key, accepts a 400 (no company), rejects gateway Forbidden/Unauthorized', () => {
+	const { request, rules } = new PayCaptainApi().test;
+	assert.equal(request.baseURL + request.url, 'https://api.paycaptain.com/employees');
+	assert.equal(request.headers['X-API-Key'], '={{$credentials.apiKey}}');
+	assert.equal(request.ignoreHttpStatusErrors, true);
+	// n8n applies responseSuccessBody rules with lodash.get(body, key) === value
+	const failsWith = (body) => rules.find((r) => body?.[r.properties.key] === r.properties.value);
+	assert.ok(failsWith({ message: 'Forbidden' }), 'wrong key (403) is rejected');
+	assert.ok(failsWith({ message: 'Unauthorized' }), 'missing key (401) is rejected');
 	assert.equal(
-		(await credentialTest.call(tester(403), { data: { apiKey: 'bad' } })).status,
-		'Error',
+		failsWith({ success: false, message: 'company is required' }),
+		undefined,
+		'400 means key accepted',
 	);
-	assert.equal(
-		(await credentialTest.call(tester(401), { data: { apiKey: 'bad' } })).status,
-		'Error',
-	);
-	assert.equal((await credentialTest.call(tester(400), { data: { apiKey: 'good' } })).status, 'OK');
-	assert.equal((await credentialTest.call(tester(200), { data: { apiKey: 'good' } })).status, 'OK');
-	assert.equal(
-		(await credentialTest.call(tester(503), { data: { apiKey: 'good' } })).status,
-		'Error',
-	);
-	assert.equal((await credentialTest.call(tester(200), { data: { apiKey: '' } })).status, 'Error');
-	let sent;
-	await credentialTest.call(
-		{ helpers: { request: async (o) => ((sent = o), { statusCode: 400 }) } },
-		{ data: { apiKey: 'k' } },
-	);
-	assert.equal(sent.headers['X-API-Key'], 'k');
-	assert.equal(sent.uri, 'https://api.paycaptain.com/employees');
+	assert.equal(failsWith([]), undefined, '200 with data is accepted');
 });
 
 // ---------- Payslip money formatting ----------
